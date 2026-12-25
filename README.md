@@ -188,6 +188,14 @@ See [SECURITY.md](SECURITY.md) to report vulnerabilities.
 
 ---
 
+## Acknowledgements
+
+AURA was developed by Dhruv with assistance from AI development tools, including Google Gemini and Antigravity.
+
+The project was designed, directed, tested and refined by the developer, with AI used to assist throughout the development process.
+
+---
+
 ## Contributing & License
 
 Contributions are welcome — please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
