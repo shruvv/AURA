@@ -1,0 +1,52 @@
+:root {
+  /* Dynamic album-driven palette defaults */
+  --aura-dom: #5d4a8a;
+  --aura-sec: #2e4e73;
+  --aura-ter: #7a4267;
+  --aura-accent: #a991e8;
+  --aura-highlight: #ece6fa;
+  --aura-deep: #09080f;
+  --aura-surface: #12101a;
+  --aura-dom-rgb: 93, 74, 138;
+  --aura-sec-rgb: 46, 78, 115;
+  --aura-ter-rgb: 122, 66, 103;
+  --aura-accent-rgb: 169, 145, 232;
+  --aura-highlight-rgb: 236, 230, 250;
+
+  /* Core charcoal surfaces */
+  --bg-obsidian: #09090d;
+  --bg-elevated: rgba(16, 16, 23, 0.72);
+  --bg-panel: rgba(20, 19, 28, 0.56);
+  --bg-hover: rgba(255, 255, 255, 0.065);
+  --bg-active: rgba(255, 255, 255, 0.11);
+
+  /* Text hierarchy */
+  --text-primary: rgba(247, 245, 252, 0.96);
+  --text-secondary: rgba(214, 210, 228, 0.72);
+  --text-muted: rgba(186, 180, 206, 0.46);
+  --text-faint: rgba(186, 180, 206, 0.28);
+
+  /* Hairlines */
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-soft: rgba(255, 255, 255, 0.12);
+  --border-glow: rgba(var(--aura-accent-rgb), 0.34);
+
+  /* Typography */
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  /* Layout measurements */
+  --titlebar-h: 40px;
+  --sidebar-w: 224px;
+  --player-h: 82px;
+
+  /* Radii */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+
+  /* Transitions */
+  --ease-aura: cubic-bezier(0.22, 1, 0.36, 1);
+}
