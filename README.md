@@ -8,10 +8,7 @@
 ![React 19](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react)
 ![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript)
 
-AURA turns whatever you are listening to into a calm, album-driven ambient stage with word-by-word and line-synced lyrics. On first launch it starts cleanly in **Nothing Playing** mode — no demo tracks, no pre-seeded playlists, and no account required to begin.
-
-Inspired by the open-source [Backlit](https://github.com/VedSoni-dev/backlit) project (MIT License) with an independent Electron + React + TypeScript desktop architecture.
-
+AURA turns whatever you are listening to into a calm, album-driven ambient stage with word-by-word and line-synced lyrics.
 ---
 
 ## Screenshots
