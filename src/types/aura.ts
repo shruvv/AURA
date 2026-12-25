@@ -67,6 +67,7 @@ export interface PlaybackState {
     canNext: boolean
     canPrev: boolean
     canSeek: boolean
+    canVolume?: boolean
   }
   bridgeAvailable: boolean
   bridgeError: string | null
@@ -482,6 +483,7 @@ export interface AuraApi {
   media: {
     getState: () => Promise<PlaybackState>
     command: (cmd: 'play' | 'pause' | 'toggle' | 'next' | 'prev' | 'seek', positionMs?: number) => Promise<boolean>
+    setVolume: (volume: number) => Promise<{ ok: boolean; supported: boolean; error?: string }>
     selectSession: (appId: string | null) => Promise<void>
     onUpdate: (cb: (state: PlaybackState) => void) => () => void
   }

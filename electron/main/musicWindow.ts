@@ -58,6 +58,7 @@ export class CompanionMusicWindow extends EventEmitter {
   private win: BrowserWindow | null = null
   private popups = new Set<BrowserWindow>()
   private currentService: CompanionService = 'ytmusic'
+  private lastVolume = 0.82
 
   public isOpen(): boolean {
     return Boolean(this.win && !this.win.isDestroyed())
@@ -76,7 +77,11 @@ export class CompanionMusicWindow extends EventEmitter {
         : SERVICE_URLS[safeService]
 
     if (this.win && !this.win.isDestroyed()) {
-      this.win.loadURL(targetUrl).catch((err) => {
+      this.win.webContents.on('did-finish-load', () => {
+      void this.setVolume(this.lastVolume)
+    })
+
+    this.win.loadURL(targetUrl).catch((err) => {
         console.error('[AURA] Companion loadURL failed:', err)
       })
       this.win.show()
@@ -156,6 +161,10 @@ export class CompanionMusicWindow extends EventEmitter {
       } satisfies CompanionMediaUpdate)
     })
 
+    this.win.webContents.on('did-finish-load', () => {
+      void this.setVolume(this.lastVolume)
+    })
+
     this.win.loadURL(targetUrl).catch((err) => {
       console.error('[AURA] Companion initial loadURL failed:', err)
     })
@@ -219,6 +228,24 @@ export class CompanionMusicWindow extends EventEmitter {
       return `(() => { const m = document.querySelector('video, audio'); if (m && Number.isFinite(m.duration)) { m.currentTime = Math.max(0, Math.min(m.duration, ${safePos})); return true; } return false; })()`
     })()
 
+    try {
+      const ok = await this.win.webContents.executeJavaScript(script, true)
+      return Boolean(ok)
+    } catch {
+      return false
+    }
+  }
+
+  public async setVolume(volume: number): Promise<boolean> {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.82))
+    this.lastVolume = clamped
+    if (!this.win || this.win.isDestroyed()) return false
+    const script = `(() => {
+      const els = document.querySelectorAll('video, audio');
+      if (!els.length) return false;
+      els.forEach(m => { try { m.volume = ${clamped}; m.muted = ${clamped === 0}; } catch {} });
+      return true;
+    })()`
     try {
       const ok = await this.win.webContents.executeJavaScript(script, true)
       return Boolean(ok)

@@ -27,6 +27,7 @@ import { localAudio } from '../services/music/audioEngine'
 let lyricsRequestId = 0
 let saveSettingsTimer: ReturnType<typeof setTimeout> | null = null
 let savePlaybackTimer: ReturnType<typeof setTimeout> | null = null
+let setRemoteVolumeTimer: ReturnType<typeof setTimeout> | null = null
 let lastSavedPlaybackAt = 0
 
 export interface AuraStore {
@@ -469,7 +470,19 @@ export const useAuraStore = create<AuraStore>((set, get) => {
       set({ settings: next })
 
       if (typeof patch.volume === 'number') {
-        localAudio.setVolume(patch.volume)
+        const clamped = Math.max(0, Math.min(1, Number.isFinite(patch.volume) ? patch.volume : 0.82))
+        next.volume = clamped
+        localAudio.setVolume(clamped)
+        if (setRemoteVolumeTimer) clearTimeout(setRemoteVolumeTimer)
+        const src = get().sourceKind
+        const delay = src === 'spotify' ? 160 : 0
+        if (delay === 0) {
+          window.aura?.media.setVolume(clamped).catch(() => {})
+        } else {
+          setRemoteVolumeTimer = setTimeout(() => {
+            window.aura?.media.setVolume(clamped).catch(() => {})
+          }, delay)
+        }
       }
 
       if (

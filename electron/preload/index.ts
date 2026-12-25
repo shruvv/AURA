@@ -25,6 +25,7 @@ const api: AuraApi = {
   media: {
     getState: () => ipcRenderer.invoke('media:get-state'),
     command: (cmd, positionMs) => ipcRenderer.invoke('media:command', cmd, positionMs),
+    setVolume: (volume) => ipcRenderer.invoke('media:set-volume', volume),
     selectSession: (appId) => ipcRenderer.invoke('media:select-session', appId),
     onUpdate: (cb) => {
       const listener = (_e: unknown, state: PlaybackState) => cb(state)

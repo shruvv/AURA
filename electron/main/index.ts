@@ -321,6 +321,35 @@ function registerIpc(): void {
     }
     return mediaBridge.command(cmd, positionMs)
   })
+  ipcMain.handle('media:set-volume', async (_e, volume: number) => {
+    const safeVol = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.82))
+    const merged = getMergedPlaybackState()
+    if (merged.sourceKind === 'companion' && companion.isOpen()) {
+      const ok = await companion.setVolume(safeVol)
+      return { ok, supported: true }
+    }
+    if (merged.sourceKind === 'spotify') {
+      if (!merged.controls.canVolume) {
+        return {
+          ok: false,
+          supported: false,
+          error: 'Spotify volume control requires Spotify Premium and a supported active device.'
+        }
+      }
+      const res = await spotify.setVolume(safeVol)
+      return { ok: res.ok, supported: true, error: res.error }
+    }
+    if (merged.sourceKind === 'gsmtc') {
+      return {
+        ok: false,
+        supported: false,
+        error: 'External Windows media apps manage their own volume.'
+      }
+    }
+    // Keep companion default volume in sync even before a companion window opens
+    void companion.setVolume(safeVol)
+    return { ok: true, supported: true }
+  })
   ipcMain.handle('media:select-session', (_e, appId: string | null) => {
     mediaBridge.selectSession(appId)
   })
@@ -605,6 +634,7 @@ app.whenReady().then(async () => {
   createMainWindow()
 
   const persisted = await loadPersistedData()
+  void companion.setVolume(persisted.settings.volume)
   if (persisted.settings.preferredGsmtcAppId) {
     mediaBridge.selectSession(persisted.settings.preferredGsmtcAppId)
   }

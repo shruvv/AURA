@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import {
   Play,
   Pause,
@@ -5,7 +6,9 @@ import {
   SkipForward,
   Maximize2,
   PictureInPicture2,
-  Volume2
+  Volume2,
+  Volume1,
+  VolumeX
 } from 'lucide-react'
 import { useAuraStore } from '../../stores/useAuraStore'
 import { usePlaybackClock } from '../../hooks/usePlaybackClock'
@@ -31,6 +34,9 @@ export function MiniPlayerBar() {
   const playbackRate = useAuraStore((s) => s.playbackRate)
   const capturedAtMs = useAuraStore((s) => s.capturedAtMs)
   const playbackMode = useAuraStore((s) => s.playbackMode)
+  const sourceKind = useAuraStore((s) => s.sourceKind)
+  const companionOpen = useAuraStore((s) => s.companionOpen)
+  const controls = useAuraStore((s) => s.controls)
   const lyrics = useAuraStore((s) => s.lyrics)
   const settings = useAuraStore((s) => s.settings)
   const floatingOpen = useAuraStore((s) => s.floatingOpen)
@@ -54,7 +60,41 @@ export function MiniPlayerBar() {
     syncOffsetMs: getEffectiveOffsetMs()
   })
 
+  const lastNonZeroVolumeRef = useRef(settings.volume > 0 ? settings.volume : 0.82)
   const progress = durationMs > 0 ? Math.max(0, Math.min(100, (snap.positionMs / durationMs) * 100)) : 0
+
+  const volumePct = Math.round(Math.max(0, Math.min(1, settings.volume)) * 100)
+  const isGsmtcActive = playbackMode === 'live' && sourceKind === 'gsmtc'
+  const isSpotifyUnsupported = playbackMode === 'live' && sourceKind === 'spotify' && controls.canVolume === false
+  const isCompanionReady = playbackMode === 'live' && sourceKind === 'companion' && companionOpen
+  const volumeSupported =
+    playbackMode === 'local' ||
+    isCompanionReady ||
+    (playbackMode === 'live' && sourceKind === 'spotify' && !isSpotifyUnsupported) ||
+    (playbackMode === 'live' && sourceKind === 'none')
+  const volumeDisabledReason = isGsmtcActive
+    ? 'External Windows media apps manage their own volume'
+    : isSpotifyUnsupported
+      ? 'Spotify volume control requires Spotify Premium and a supported device'
+      : `Volume (${volumePct}%)`
+
+  const VolumeIcon = volumePct === 0 ? VolumeX : volumePct < 50 ? Volume1 : Volume2
+
+  const handleVolumeChange = (nextVal: number) => {
+    const clamped = Math.max(0, Math.min(1, nextVal))
+    if (clamped > 0) lastNonZeroVolumeRef.current = clamped
+    updateSettings({ volume: clamped })
+  }
+
+  const handleMuteToggle = () => {
+    if (!volumeSupported) return
+    if (volumePct === 0) {
+      updateSettings({ volume: lastNonZeroVolumeRef.current > 0 ? lastNonZeroVolumeRef.current : 0.82 })
+    } else {
+      lastNonZeroVolumeRef.current = settings.volume
+      updateSettings({ volume: 0 })
+    }
+  }
 
   const handleScrub = (e: React.MouseEvent<HTMLDivElement>) => {
     if (durationMs <= 0) return
@@ -103,21 +143,36 @@ export function MiniPlayerBar() {
 
       {/* Controls */}
       <div className="player-right">
-        {playbackMode === 'local' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 92, marginRight: 4 }}>
-            <Volume2 size={14} color="var(--text-muted)" />
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.02}
-              value={settings.volume}
-              className="aura-slider"
-              aria-label="Local volume"
-              onChange={(e) => updateSettings({ volume: parseFloat(e.target.value) })}
-            />
-          </div>
-        )}
+        <div
+          className={`player-volume ${volumeSupported ? '' : 'is-disabled'}`}
+          title={volumeDisabledReason}
+        >
+          <button
+            type="button"
+            className="icon-btn player-volume-btn"
+            aria-label={volumePct === 0 ? 'Unmute' : 'Mute'}
+            disabled={!volumeSupported}
+            onClick={handleMuteToggle}
+          >
+            <VolumeIcon size={15} />
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={settings.volume}
+            disabled={!volumeSupported}
+            className="aura-slider player-volume-slider"
+            style={{ '--vol-pct': `${volumePct}%` } as React.CSSProperties}
+            aria-label="Volume"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={volumePct}
+            aria-valuetext={`${volumePct}%`}
+            onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
+          />
+        </div>
 
         <select
           className="style-select"

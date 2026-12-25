@@ -25,6 +25,7 @@ interface SpotifyPlaybackApiResponse {
     name?: string
     is_active?: boolean
     is_restricted?: boolean
+    supports_volume?: boolean
   }
   item?: {
     id?: string
@@ -54,6 +55,7 @@ export interface SpotifyMediaUpdate {
   capturedAtMs: number
   playbackRate: number
   canControl: boolean
+  canVolume: boolean
 }
 
 export class SpotifyConnectService extends EventEmitter {
@@ -152,7 +154,8 @@ export class SpotifyConnectService extends EventEmitter {
       durationMs: 0,
       capturedAtMs: Date.now(),
       playbackRate: 1,
-      canControl: false
+      canControl: false,
+      canVolume: false
     } satisfies SpotifyMediaUpdate)
     this.emitStatus()
     return this.getStatus()
@@ -255,7 +258,8 @@ export class SpotifyConnectService extends EventEmitter {
           durationMs: 0,
           capturedAtMs: Date.now(),
           playbackRate: 1,
-          canControl: false
+          canControl: false,
+          canVolume: false
         } satisfies SpotifyMediaUpdate)
         return
       }
@@ -295,7 +299,8 @@ export class SpotifyConnectService extends EventEmitter {
           durationMs: 0,
           capturedAtMs: Date.now(),
           playbackRate: 1,
-          canControl: false
+          canControl: false,
+          canVolume: false
         } satisfies SpotifyMediaUpdate)
         return
       }
@@ -305,6 +310,7 @@ export class SpotifyConnectService extends EventEmitter {
       const durationMs = Math.max(0, Number(item.duration_ms ?? 0))
       const positionMs = Math.max(0, Number(data.progress_ms ?? 0))
       const canControl = this.product === 'premium' && !data.device?.is_restricted
+      const canVolume = canControl && data.device?.supports_volume !== false
 
       const track: Track = {
         id: `spotify:${item.id || `${item.name}|${artist}`}`,
@@ -325,7 +331,8 @@ export class SpotifyConnectService extends EventEmitter {
         durationMs,
         capturedAtMs: Date.now(),
         playbackRate: 1,
-        canControl
+        canControl,
+        canVolume
       } satisfies SpotifyMediaUpdate)
 
       nextDelay = data.is_playing ? POLL_PLAYING_MS : POLL_IDLE_MS
@@ -397,6 +404,29 @@ export class SpotifyConnectService extends EventEmitter {
       return { ok: false, error: 'Could not reach Spotify API.' }
     }
   }
+
+  public async setVolume(volume: number): Promise<{ ok: boolean; error?: string }> {
+    if (!this.auth.getTokens()) {
+      return { ok: false, error: 'Spotify is not connected.' }
+    }
+    const safePct = Math.max(0, Math.min(100, Math.round((Number.isFinite(volume) ? volume : 0.82) * 100)))
+    try {
+      const res = await this.apiRequest(`/me/player/volume?volume_percent=${safePct}`, { method: 'PUT' })
+      if (!res) return { ok: false, error: 'Spotify session expired. Please reconnect.' }
+      if (res.status === 204 || res.status === 200 || res.status === 202) {
+        return { ok: true }
+      }
+      if (res.status === 403) {
+        return { ok: false, error: 'Spotify volume control requires Spotify Premium and a supported device.' }
+      }
+      if (res.status === 404) {
+        return { ok: false, error: 'No active Spotify device found.' }
+      }
+      return { ok: false, error: `Spotify volume command failed (${res.status}).` }
+    } catch {
+      return { ok: false, error: 'Could not reach Spotify API.' }
+    }
+  }
 }
 
 export function buildSpotifyPlaybackState(
@@ -421,7 +451,8 @@ export function buildSpotifyPlaybackState(
       canPause: upd.canControl,
       canNext: upd.canControl,
       canPrev: upd.canControl,
-      canSeek: upd.canControl
+      canSeek: upd.canControl,
+      canVolume: upd.canVolume
     },
     bridgeAvailable: base.bridgeAvailable,
     bridgeError: base.bridgeError,
