@@ -740,6 +740,15 @@ textarea {
   background: rgba(var(--aura-accent-rgb), 0.12);
 }
 
+.track-row-clickable {
+  cursor: pointer;
+}
+
+.track-row-clickable:focus-visible {
+  outline: 1.5px solid rgba(var(--aura-accent-rgb), 0.72);
+  outline-offset: -1.5px;
+}
+
 /* Form inputs */
 .aura-input {
   width: 100%;
@@ -1002,11 +1011,42 @@ textarea {
   width: 100%;
   max-width: 2480px;
   margin: 0 auto;
+  transition: max-width 0.4s var(--ease-aura), gap 0.4s var(--ease-aura);
 }
 
 .fs-body.no-art {
   grid-template-columns: 1fr;
-  max-width: 1680px;
+  justify-items: center;
+  max-width: min(1920px, 94vw);
+  gap: 0;
+}
+
+.fs-lyrics-col {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  transition: transform 0.4s var(--ease-aura);
+}
+
+.fs-body.no-art .lyrics-stage {
+  align-items: center;
+  text-align: center;
+}
+
+.fs-body.no-art .style-word-flow,
+.fs-body.no-art .style-pulse,
+.fs-body.no-art .style-dreamscape,
+.fs-body.no-art .style-drift,
+.fs-body.no-art .style-halo,
+.fs-body.no-art .style-neon,
+.fs-body.no-art .style-minimal,
+.fs-body.no-art .style-scroll {
+  max-width: min(1560px, 100%);
+}
+
+.fs-body.no-art .style-kinetic {
+  max-width: min(1420px, 100%);
 }
 
 .fs-art-col {

@@ -13,6 +13,7 @@ import {
 import { useAuraStore } from '../../stores/useAuraStore'
 import { ArtworkFrame } from '../player/ArtworkFrame'
 import { VisualModeSwitcher } from '../navigation/VisualModeSwitcher'
+import { buildRecentTrackKey } from '../../services/lyrics/lyricsMatcher'
 
 export function HomeView() {
   const track = useAuraStore((s) => s.activeTrack)
@@ -124,7 +125,7 @@ export function HomeView() {
             <Sparkles size={15} color="var(--aura-accent)" /> Visual Modes
           </div>
           <p style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-            Switch stage modes, presets, and 7 lyric styles.
+            Switch stage modes, presets, and 9 lyric styles.
           </p>
         </button>
 
@@ -192,7 +193,7 @@ export function HomeView() {
           <div className="home-grid">
             {recent.slice(0, 4).map((r) => r.track).map((t) => (
               <button
-                key={t.id}
+                key={buildRecentTrackKey(t)}
                 className="style-card"
                 style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14 }}
                 onClick={() => playTrack(t)}

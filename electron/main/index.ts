@@ -15,6 +15,7 @@ import { pathToFileURL } from 'url'
 import { createPlatformMediaBridge } from './mediaAdapter'
 import { CompanionMusicWindow } from './musicWindow'
 import { SpotifyConnectService, buildSpotifyPlaybackState } from './spotifyService'
+import { isSameCanonicalTrack } from '../../src/services/lyrics/lyricsMatcher'
 import {
   authorizeLocalPaths,
   isAuthorizedLocalPath,
@@ -106,19 +107,29 @@ function emitWindowState(): void {
   })
 }
 
+function isAuraOwnGsmtcSession(appId: string | null): boolean {
+  if (!appId) return false
+  const lower = appId.toLowerCase()
+  return lower.includes('electron') || lower.includes('com.aura.ambient') || lower === 'aura' || lower.endsWith('\\aura.exe')
+}
+
 function getMergedPlaybackState(): PlaybackState {
   const base = mediaBridge.getState()
   const companionOpen = companion.isOpen()
   const companionService = companion.getService()
 
-  if (companionOpen && lastCompanionState?.track && (lastCompanionState.isPlaying || !base.isPlaying)) {
-    return {
-      ...lastCompanionState,
-      sessions: base.sessions,
-      bridgeAvailable: base.bridgeAvailable,
-      bridgeError: base.bridgeError,
-      companionOpen,
-      companionService
+  if (companionOpen && lastCompanionState?.track) {
+    const baseIsSameSong = Boolean(base.track && isSameCanonicalTrack(lastCompanionState.track, base.track))
+    const baseIsOwnCompanion = isAuraOwnGsmtcSession(base.activeAppId)
+    if (lastCompanionState.isPlaying || !base.isPlaying || baseIsSameSong || baseIsOwnCompanion) {
+      return {
+        ...lastCompanionState,
+        sessions: base.sessions,
+        bridgeAvailable: base.bridgeAvailable,
+        bridgeError: base.bridgeError,
+        companionOpen,
+        companionService
+      }
     }
   }
 

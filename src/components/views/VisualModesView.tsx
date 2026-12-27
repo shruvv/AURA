@@ -26,6 +26,8 @@ const LYRIC_STYLES: Array<{ id: LyricStyle; name: string; desc: string }> = [
   { id: 'word-flow', name: 'Word Flow', desc: 'Progressive word-by-word fade and glide with subtle active glow.' },
   { id: 'pulse', name: 'Pulse', desc: 'Luminous hero typography with soft blur transitions and musical intensity pulse.' },
   { id: 'dreamscape', name: 'Dreamscape', desc: 'Atmospheric drifting glow with ambient colour blending and smooth dissolves.' },
+  { id: 'drift', name: 'Drift', desc: 'Weightless 5-line floating parallax horizon with alternating horizontal glide.' },
+  { id: 'halo', name: 'Halo', desc: 'Suspended luminous phrase framed by a breathing ambient aura bloom.' },
   { id: 'kinetic', name: 'Kinetic', desc: 'Controlled sliding, scaling, and dynamic word emphasis with index rule.' },
   { id: 'neon', name: 'Neon', desc: 'Luminous album-tinted multi-layer atmospheric glow.' },
   { id: 'scroll', name: 'Scroll', desc: 'Smooth vertical stream with full clickable song context.' },
@@ -53,7 +55,7 @@ export function VisualModesView() {
           <div className="view-eyebrow">Stage &amp; Atmosphere</div>
           <h1 className="view-title">Ambient Experience</h1>
           <p className="view-subtitle">
-            One cohesive glowing ambient stage paired with 7 lyric styles.
+            One cohesive glowing ambient stage paired with 9 lyric styles.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>

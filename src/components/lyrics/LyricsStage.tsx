@@ -5,6 +5,8 @@ import type { SyncSnapshot } from '../../engines/synchronisation/syncEngine'
 import { WordFlowStyle } from './styles/WordFlowStyle'
 import { PulseStyle } from './styles/PulseStyle'
 import { DreamscapeStyle } from './styles/DreamscapeStyle'
+import { DriftStyle } from './styles/DriftStyle'
+import { HaloStyle } from './styles/HaloStyle'
 import { KineticStyle } from './styles/KineticStyle'
 import { NeonStyle } from './styles/NeonStyle'
 import { ScrollStyle } from './styles/ScrollStyle'
@@ -47,7 +49,7 @@ export function LyricsStage({
   const alignClass =
     style === 'kinetic'
       ? 'align-left'
-      : style === 'pulse' || style === 'dreamscape'
+      : style === 'pulse' || style === 'dreamscape' || style === 'drift' || style === 'halo'
         ? 'align-center'
         : `align-${alignment}`
   const stageStyle = {
@@ -151,6 +153,12 @@ export function LyricsStage({
       )}
       {style === 'dreamscape' && (
         <DreamscapeStyle lines={lyrics.lines} snap={snap} onSeekLine={onSeekLine} fontClass={fontClass} />
+      )}
+      {style === 'drift' && (
+        <DriftStyle lines={lyrics.lines} snap={snap} onSeekLine={onSeekLine} fontClass={fontClass} />
+      )}
+      {style === 'halo' && (
+        <HaloStyle lines={lyrics.lines} snap={snap} onSeekLine={onSeekLine} fontClass={fontClass} />
       )}
       {style === 'kinetic' && (
         <KineticStyle lines={lyrics.lines} snap={snap} onSeekLine={onSeekLine} fontClass={fontClass} />

@@ -2,6 +2,8 @@ export type LyricStyle =
   | 'word-flow'
   | 'pulse'
   | 'dreamscape'
+  | 'drift'
+  | 'halo'
   | 'kinetic'
   | 'neon'
   | 'scroll'
@@ -234,7 +236,7 @@ export const APPEARANCE_PRESETS: Record<Exclude<AppearancePresetId, 'custom'>, {
   },
   immersive: {
     label: 'Immersive',
-    desc: 'Full luminous aura and vivid edge glow for 3440×1440 cinema.',
+    desc: 'Full luminous aura and vivid edge glow for cinema mode.',
     values: {
       bgArtworkVisible: true,
       bgArtworkOpacity: 0.68,

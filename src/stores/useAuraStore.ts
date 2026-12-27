@@ -21,10 +21,16 @@ import {
 } from '../types/aura'
 import { extractPaletteFromArtwork } from '../engines/ambient/colorExtractor'
 import { fetchLyricsForTrack, applySearchResultToTrack } from '../services/lyrics/lyricsService'
-import { buildTrackLyricsKey } from '../services/lyrics/lyricsMatcher'
+import { buildTrackLyricsKey, dedupeRecentItems, isSameCanonicalTrack } from '../services/lyrics/lyricsMatcher'
 import { localAudio } from '../services/music/audioEngine'
 
 let lyricsRequestId = 0
+let paletteRequestId = 0
+let lyricsRequestedForDurationMs = 0
+let awaitingFreshTimeline = false
+let prevPosBeforeChangeMs = 0
+let prevDurBeforeChangeMs = 0
+let trackChangedAtMs = 0
 let saveSettingsTimer: ReturnType<typeof setTimeout> | null = null
 let savePlaybackTimer: ReturnType<typeof setTimeout> | null = null
 let setRemoteVolumeTimer: ReturnType<typeof setTimeout> | null = null
@@ -150,8 +156,7 @@ export const useAuraStore = create<AuraStore>((set, get) => {
 
   const recordRecent = (track: Track) => {
     const s = get()
-    const filtered = s.recent.filter((r) => r.track.id !== track.id)
-    const next: RecentItem[] = [{ track, playedAt: Date.now() }, ...filtered].slice(0, 50)
+    const next = dedupeRecentItems([{ track, playedAt: Date.now() }, ...s.recent], 50)
     set({ recent: next })
     window.aura?.store.saveRecent(next).catch(() => {})
   }
@@ -184,13 +189,20 @@ export const useAuraStore = create<AuraStore>((set, get) => {
     window.aura.store.saveLastPlayback(payload).catch(() => {})
   }
 
-  const loadTrackAssets = async (track: Track, forceLyrics = false) => {
+  const loadTrackAssets = async (track: Track, forceLyrics = false, clearPrevious = false) => {
     const reqId = ++lyricsRequestId
-    set({ lyricsLoading: true, lyricsError: null })
+    const palReqId = ++paletteRequestId
+    lyricsRequestedForDurationMs = track.durationMs > 0 ? track.durationMs : 0
+    if (clearPrevious) {
+      set({ lyrics: null, lyricsLoading: true, lyricsError: null })
+    } else {
+      set({ lyricsLoading: true, lyricsError: null })
+    }
 
-    // Palette extraction in parallel
+    // Palette extraction in parallel (guarded against stale async resolutions)
     extractPaletteFromArtwork(track.artworkUrl)
       .then((palette) => {
+        if (palReqId !== paletteRequestId) return
         if (get().activeTrack?.id === track.id) {
           set({ palette })
           pushFloating()
@@ -231,39 +243,152 @@ export const useAuraStore = create<AuraStore>((set, get) => {
 
     const prevTrack = get().activeTrack
     const nextTrack = live.track
-    const trackChanged = (nextTrack?.id ?? null) !== (prevTrack?.id ?? null)
-    const artworkChanged = nextTrack && prevTrack && nextTrack.id === prevTrack.id && nextTrack.artworkUrl !== prevTrack.artworkUrl
-
-    set({
-      activeTrack: nextTrack,
-      isPlaying: live.isPlaying,
-      positionMs: live.positionMs,
-      durationMs: live.durationMs || nextTrack?.durationMs || 0,
-      playbackRate: live.playbackRate || 1,
-      capturedAtMs: live.capturedAtMs || Date.now(),
-      sourceKind: live.sourceKind,
-      activeAppId: live.activeAppId,
-      controls: live.controls
-    })
+    const exactIdChanged = (nextTrack?.id ?? null) !== (prevTrack?.id ?? null)
+    const sameCanonical = Boolean(prevTrack && nextTrack && isSameCanonicalTrack(prevTrack, nextTrack))
+    // Treat cross-source handoff (e.g. companion <-> gsmtc) for the same song as the same track,
+    // while allowing distinct companion videoIds or distinct songs to trigger a full transition.
+    const isCrossSourceSameSong = Boolean(
+      exactIdChanged &&
+        prevTrack &&
+        nextTrack &&
+        prevTrack.source !== nextTrack.source &&
+        sameCanonical
+    )
+    const trackChanged = exactIdChanged && !isCrossSourceSameSong
 
     if (trackChanged) {
       if (nextTrack) {
-        recordRecent(nextTrack)
-        persistLastPlayback(true)
-        loadTrackAssets(nextTrack)
-      } else {
-        set({ lyrics: null, lyricsLoading: false, palette: DEFAULT_PALETTE })
-      }
-    } else if (artworkChanged && nextTrack) {
-      persistLastPlayback(true)
-      extractPaletteFromArtwork(nextTrack.artworkUrl).then((palette) => {
-        if (get().activeTrack?.id === nextTrack.id) {
-          set({ palette })
-          pushFloating()
+        const now = Date.now()
+        const prevPos = get().positionMs
+        const prevDur = get().durationMs
+        const incomingDur = live.durationMs || nextTrack.durationMs || 0
+        const staleFromEnd =
+          incomingDur <= 0 ||
+          live.positionMs < 0 ||
+          live.positionMs >= incomingDur - 500
+        const staleCarryover =
+          prevTrack !== null &&
+          ((prevPos > 5000 && Math.abs(live.positionMs - prevPos) < 12_000) ||
+            (prevDur > 0 && live.positionMs > 5000 && Math.abs(live.positionMs - prevDur) < 12_000))
+        const stalePosition = staleFromEnd || staleCarryover
+        const nextPos = stalePosition ? 0 : live.positionMs
+
+        if (stalePosition && prevTrack !== null) {
+          awaitingFreshTimeline = true
+          prevPosBeforeChangeMs = prevPos
+          prevDurBeforeChangeMs = prevDur
+          trackChangedAtMs = now
+        } else {
+          awaitingFreshTimeline = false
         }
+
+        const normalizedTrack: Track = {
+          ...nextTrack,
+          durationMs: incomingDur
+        }
+        set({
+          activeTrack: normalizedTrack,
+          isPlaying: live.isPlaying,
+          positionMs: nextPos,
+          durationMs: incomingDur,
+          playbackRate: live.playbackRate || 1,
+          capturedAtMs: nextPos === 0 ? now : (live.capturedAtMs || now),
+          sourceKind: live.sourceKind,
+          activeAppId: live.activeAppId,
+          controls: live.controls,
+          lyrics: null,
+          lyricsLoading: true,
+          lyricsError: null
+        })
+        recordRecent(normalizedTrack)
+        persistLastPlayback(true)
+        void loadTrackAssets(normalizedTrack, false, true)
+      } else {
+        lyricsRequestId++
+        paletteRequestId++
+        lyricsRequestedForDurationMs = 0
+        awaitingFreshTimeline = false
+        set({
+          activeTrack: null,
+          isPlaying: false,
+          positionMs: 0,
+          durationMs: 0,
+          playbackRate: 1,
+          capturedAtMs: Date.now(),
+          sourceKind: live.sourceKind,
+          activeAppId: live.activeAppId,
+          controls: live.controls,
+          lyrics: null,
+          lyricsLoading: false,
+          lyricsError: null,
+          palette: DEFAULT_PALETTE
+        })
+      }
+      pushFloating()
+      return
+    }
+
+    if (nextTrack && prevTrack) {
+      const now = Date.now()
+      const mergedDur = live.durationMs > 0 ? live.durationMs : (nextTrack.durationMs > 0 ? nextTrack.durationMs : get().durationMs)
+      const mergedArtwork = nextTrack.artworkUrl || prevTrack.artworkUrl
+      const artworkChanged = Boolean(mergedArtwork && mergedArtwork !== prevTrack.artworkUrl)
+      const mergedTrack: Track = {
+        ...nextTrack,
+        album: nextTrack.album || prevTrack.album,
+        artworkUrl: mergedArtwork,
+        durationMs: mergedDur
+      }
+
+      let nextPos = live.positionMs
+      let nextCapturedAt = live.capturedAtMs || now
+      if (awaitingFreshTimeline) {
+        const timelineIsFresh =
+          live.positionMs < 10_000 ||
+          live.positionMs < prevPosBeforeChangeMs - 15_000 ||
+          now - trackChangedAtMs > 8_000
+        if (timelineIsFresh) {
+          awaitingFreshTimeline = false
+        } else {
+          // Hold the smooth local clock advancing from 0:00 while ignoring stale carryover ticks
+          nextPos = get().positionMs
+          nextCapturedAt = get().capturedAtMs
+        }
+      }
+
+      set({
+        activeTrack: mergedTrack,
+        isPlaying: live.isPlaying,
+        positionMs: nextPos,
+        durationMs: mergedDur,
+        playbackRate: live.playbackRate || 1,
+        capturedAtMs: nextCapturedAt,
+        sourceKind: live.sourceKind,
+        activeAppId: live.activeAppId,
+        controls: live.controls
       })
-    } else if (nextTrack) {
-      persistLastPlayback(!live.isPlaying)
+
+      if (artworkChanged) {
+        const palReqId = ++paletteRequestId
+        persistLastPlayback(true)
+        extractPaletteFromArtwork(mergedTrack.artworkUrl)
+          .then((palette) => {
+            if (palReqId !== paletteRequestId) return
+            if (get().activeTrack?.id === mergedTrack.id) {
+              set({ palette })
+              pushFloating()
+            }
+          })
+          .catch(() => {})
+      } else {
+        persistLastPlayback(!live.isPlaying)
+      }
+
+      // If lyrics were initially requested before YT Music resolved the real duration,
+      // refresh once with the accurate duration so autoplay tracks stay properly matched.
+      if (lyricsRequestedForDurationMs === 0 && mergedDur > 5000 && !get().lyricsLoading) {
+        void loadTrackAssets(mergedTrack, false, false)
+      }
     }
 
     pushFloating()
@@ -645,6 +770,7 @@ export const useAuraStore = create<AuraStore>((set, get) => {
 
     seekTo: async (positionMs) => {
       const s = get()
+      awaitingFreshTimeline = false
       const clamped = Math.max(0, s.durationMs > 0 ? Math.min(s.durationMs, positionMs) : positionMs)
       if (s.playbackMode === 'live') {
         set({ positionMs: clamped, capturedAtMs: Date.now() })
@@ -664,6 +790,7 @@ export const useAuraStore = create<AuraStore>((set, get) => {
 
     playLocalTrack: async (track, replaceQueue) => {
       if (!track.filePath || !window.aura?.local) return
+      awaitingFreshTimeline = false
       const mediaUrl = await window.aura.local.getMediaUrl(track.filePath)
       if (!mediaUrl) {
         set({ statusBanner: 'Could not open local audio file.' })
@@ -679,12 +806,15 @@ export const useAuraStore = create<AuraStore>((set, get) => {
         durationMs: track.durationMs || 0,
         capturedAtMs: Date.now(),
         queue: nextQueue,
+        lyrics: null,
+        lyricsLoading: true,
+        lyricsError: null,
         controls: { canPlay: true, canPause: true, canNext: true, canPrev: true, canSeek: true }
       })
       recordRecent(track)
       persistLastPlayback(true)
       await localAudio.loadAndPlay(mediaUrl, get().settings.volume)
-      await loadTrackAssets(track)
+      await loadTrackAssets(track, false, true)
     },
 
     playTrack: async (track) => {
@@ -711,10 +841,17 @@ export const useAuraStore = create<AuraStore>((set, get) => {
     applyManualLyrics: async (result) => {
       const track = get().activeTrack
       if (!track) return
-      set({ lyricsLoading: true })
-      const doc = await applySearchResultToTrack(track, result)
-      set({ lyrics: doc, lyricsLoading: false, lyricsError: null, statusBanner: `Applied lyrics for "${result.trackName}"` })
-      pushFloating()
+      const reqId = ++lyricsRequestId
+      set({ lyricsLoading: true, lyricsError: null })
+      try {
+        const doc = await applySearchResultToTrack(track, result)
+        if (reqId !== lyricsRequestId || get().activeTrack?.id !== track.id) return
+        set({ lyrics: doc, lyricsLoading: false, lyricsError: null, statusBanner: `Applied lyrics for "${result.trackName}"` })
+        pushFloating()
+      } catch {
+        if (reqId !== lyricsRequestId) return
+        set({ lyricsLoading: false, lyricsError: 'Could not apply selected lyrics.' })
+      }
     },
 
     getEffectiveOffsetMs: () => {

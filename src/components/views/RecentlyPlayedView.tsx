@@ -1,6 +1,7 @@
 import { Play, ListPlus } from 'lucide-react'
 import { useAuraStore } from '../../stores/useAuraStore'
 import { ArtworkFrame } from '../player/ArtworkFrame'
+import { buildRecentTrackKey } from '../../services/lyrics/lyricsMatcher'
 
 function relativeTime(ts: number): string {
   const diff = Math.max(0, Math.round((Date.now() - ts) / 1000))
@@ -32,7 +33,20 @@ export function RecentlyPlayedView() {
         <div className="panel">
           <div className="track-table">
             {recent.map((item) => (
-              <div key={`${item.track.id}-${item.playedAt}`} className="track-row">
+              <div
+                key={buildRecentTrackKey(item.track)}
+                className="track-row track-row-clickable"
+                role="button"
+                tabIndex={0}
+                aria-label={`Play ${item.track.title} by ${item.track.artist}`}
+                onClick={() => playTrack(item.track)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    playTrack(item.track)
+                  }
+                }}
+              >
                 <ArtworkFrame src={item.track.artworkUrl} title={item.track.title} size={40} radius={8} />
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -45,10 +59,26 @@ export function RecentlyPlayedView() {
                   {relativeTime(item.playedAt)}
                 </span>
                 <div style={{ display: 'flex', gap: 4 }}>
-                  <button className="icon-btn" title="Play" onClick={() => playTrack(item.track)}>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Play"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      playTrack(item.track)
+                    }}
+                  >
                     <Play size={14} />
                   </button>
-                  <button className="icon-btn" title="Queue" onClick={() => addToQueue(item.track)}>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Queue"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      addToQueue(item.track)
+                    }}
+                  >
                     <ListPlus size={14} />
                   </button>
                 </div>

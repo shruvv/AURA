@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { motion, AnimatePresence } from 'motion/react'
 import {
   Play,
   Pause,
@@ -7,7 +7,9 @@ import {
   Minimize2,
   PictureInPicture2,
   Minus,
-  Plus
+  Plus,
+  Image as ImageIcon,
+  ImageOff
 } from 'lucide-react'
 import { useAuraStore } from '../../stores/useAuraStore'
 import { usePlaybackClock } from '../../hooks/usePlaybackClock'
@@ -23,6 +25,8 @@ const STYLES: Array<{ id: LyricStyle; label: string }> = [
   { id: 'word-flow', label: 'Word Flow' },
   { id: 'pulse', label: 'Pulse' },
   { id: 'dreamscape', label: 'Dreamscape' },
+  { id: 'drift', label: 'Drift' },
+  { id: 'halo', label: 'Halo' },
   { id: 'kinetic', label: 'Kinetic' },
   { id: 'neon', label: 'Neon' },
   { id: 'scroll', label: 'Scroll' },
@@ -135,6 +139,18 @@ export function FullscreenStage() {
           >
             <Plus size={12} /> 100ms
           </button>
+          {settings.visualMode === 'lyrics' && (
+            <button
+              type="button"
+              className={`btn btn-ghost btn-sm ${!settings.fullscreenShowArtwork ? 'active' : ''}`}
+              onClick={() => updateSettings({ fullscreenShowArtwork: !settings.fullscreenShowArtwork })}
+              title={settings.fullscreenShowArtwork ? 'Hide artwork' : 'Show artwork'}
+              aria-pressed={!settings.fullscreenShowArtwork}
+            >
+              {settings.fullscreenShowArtwork ? <ImageOff size={13} /> : <ImageIcon size={13} />}
+              {settings.fullscreenShowArtwork ? 'Hide Art' : 'Show Art'}
+            </button>
+          )}
           <button className="icon-btn" title="Floating lyrics" onClick={() => toggleFloating()}>
             <PictureInPicture2 size={16} />
           </button>
@@ -149,26 +165,34 @@ export function FullscreenStage() {
         <AmbientGlowStage track={track} />
       ) : (
         <div className={`fs-body ${settings.fullscreenShowArtwork ? '' : 'no-art'}`}>
-          {settings.fullscreenShowArtwork && (
-            <div className="fs-art-col">
-              <ArtworkFrame
-                src={track?.artworkUrl ?? null}
-                title={track?.title ?? 'AURA'}
-                size="clamp(160px, min(30vw, 44vh), 440px)"
-                radius={24}
-                glow
-              />
-              <div>
-                <h1 className="fs-track-title">{track?.title ?? 'Nothing Playing'}</h1>
-                <div className="fs-track-artist">
-                  {track?.artist ?? 'Start music on YouTube Music, Spotify, or local files'}
-                  {track?.album ? ` · ${track.album}` : ''}
+          <AnimatePresence initial={false}>
+            {settings.fullscreenShowArtwork && (
+              <motion.div
+                key="fs-artwork"
+                className="fs-art-col"
+                initial={{ opacity: 0, scale: 0.94, x: -18 }}
+                animate={{ opacity: 1, scale: 1, x: 0, transition: { duration: 0.36, ease: [0.22, 1, 0.36, 1] } }}
+                exit={{ opacity: 0, scale: 0.94, x: -18, transition: { duration: 0.24, ease: 'easeOut' } }}
+              >
+                <ArtworkFrame
+                  src={track?.artworkUrl ?? null}
+                  title={track?.title ?? 'AURA'}
+                  size="clamp(160px, min(30vw, 44vh), 440px)"
+                  radius={24}
+                  glow
+                />
+                <div>
+                  <h1 className="fs-track-title">{track?.title ?? 'Nothing Playing'}</h1>
+                  <div className="fs-track-artist">
+                    {track?.artist ?? 'Start music on YouTube Music, Spotify, or local files'}
+                    {track?.album ? ` · ${track.album}` : ''}
+                  </div>
                 </div>
-              </div>
-            </div>
-          )}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-          <div style={{ minWidth: 0, width: '100%' }}>
+          <motion.div layout className="fs-lyrics-col" transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
             <LyricsStage
                 lyrics={lyrics}
                 loading={lyricsLoading}
@@ -176,11 +200,11 @@ export function FullscreenStage() {
                 snap={snap}
                 style={settings.lyricStyle}
                 font={settings.lyricFont}
-                fontSize={settings.lyricFontSize * 1.26}
+                fontSize={settings.lyricFontSize * (settings.fullscreenShowArtwork ? 1.26 : 1.5)}
                 fontWeight={settings.lyricFontWeight}
                 letterSpacing={settings.lyricLetterSpacing}
                 lineHeight={settings.lyricLineHeight}
-                alignment={settings.lyricAlignment}
+                alignment={settings.fullscreenShowArtwork ? settings.lyricAlignment : 'center'}
                 onSeekLine={(ms) => seekTo(ms)}
                 onRetry={() => refreshLyrics()}
                 onManualSearch={() => {
@@ -188,7 +212,7 @@ export function FullscreenStage() {
                   setRoute('search')
                 }}
               />
-          </div>
+          </motion.div>
         </div>
       )}
 

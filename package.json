@@ -1,6 +1,6 @@
 {
   "name": "aura-music-lyrics",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "AURA — Ambient music and synchronised lyrics desktop application for Windows",
   "main": "./out/main/index.js",
   "author": "Dhruv",

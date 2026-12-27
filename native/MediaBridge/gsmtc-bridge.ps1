@@ -60,6 +60,10 @@ $lastTrackKey = ''
 $lastThumbDataUrl = $null
 $lastPollStateKey = ''
 $lastEmitTime = [DateTime]::UtcNow.AddSeconds(-10)
+$prevPosMs = 0
+$prevDurationMs = 0
+$awaitingFreshTimeline = $false
+$trackChangedAtMs = 0
 
 function Get-ThumbnailDataUrl($thumbRef) {
   if (-not $thumbRef) { return $null }
@@ -240,13 +244,47 @@ while ($running) {
 
     $trackKey = "$appId|$title|$artist|$album"
     $thumbChanged = $false
+    $nowUnixMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
     if ($trackKey -ne $lastTrackKey -and ($title -or $artist)) {
+      $hadPrev = ($lastTrackKey -ne '')
       $lastTrackKey = $trackKey
       $lastThumbDataUrl = if ($props -and $props.Thumbnail) { Get-ThumbnailDataUrl $props.Thumbnail } else { $null }
       $thumbChanged = $true
+
+      if ($hadPrev) {
+        $looksStale = ($durationMs -le 0) -or ($posMs -gt 5000 -and [math]::Abs($posMs - $prevPosMs) -lt 12000) -or ($prevDurationMs -gt 0 -and $posMs -gt 5000 -and [math]::Abs($posMs - $prevDurationMs) -lt 12000) -or ($durationMs -gt 0 -and $posMs -ge ($durationMs - 500))
+        if ($looksStale) {
+          $awaitingFreshTimeline = $true
+          $trackChangedAtMs = $nowUnixMs
+          $posMs = 0
+          if ($durationMs -gt 0 -and $prevDurationMs -gt 0 -and [math]::Abs($durationMs - $prevDurationMs) -lt 1000) {
+            $durationMs = 0
+          }
+        } else {
+          $awaitingFreshTimeline = $false
+        }
+      }
     } elseif (-not $title -and -not $artist) {
       $lastTrackKey = ''
       $lastThumbDataUrl = $null
+      $awaitingFreshTimeline = $false
+      $prevPosMs = 0
+      $prevDurationMs = 0
+    } elseif ($awaitingFreshTimeline) {
+      $fresh = ($posMs -lt 10000) -or ($posMs -lt ($prevPosMs - 15000)) -or (($nowUnixMs - $trackChangedAtMs) -gt 8000)
+      if ($fresh) {
+        $awaitingFreshTimeline = $false
+      } else {
+        $posMs = [math]::Max(0, $nowUnixMs - $trackChangedAtMs)
+        if ($durationMs -gt 0 -and $prevDurationMs -gt 0 -and [math]::Abs($durationMs - $prevDurationMs) -lt 1000) {
+          $durationMs = 0
+        }
+      }
+    }
+
+    if (-not $awaitingFreshTimeline) {
+      $prevPosMs = $posMs
+      if ($durationMs -gt 0) { $prevDurationMs = $durationMs }
     }
 
     $roundedPos = [math]::Floor($posMs / 1000)

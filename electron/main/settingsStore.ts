@@ -3,6 +3,7 @@ import { join } from 'path'
 import { readFile, writeFile, mkdir, rename } from 'fs/promises'
 import type { AuraSettings, LastPlayback, PersistedData, Playlist, RecentItem, Track } from '../../src/types/aura'
 import { DEFAULT_SETTINGS } from '../../src/types/aura'
+import { dedupeRecentItems } from '../../src/services/lyrics/lyricsMatcher'
 
 const DATA_FILE = () => join(app.getPath('userData'), 'aura-data.json')
 
@@ -33,7 +34,7 @@ export async function loadPersistedData(): Promise<PersistedData> {
     if ((rawSettings.lastCompanionService as string) !== 'ytmusic' && (rawSettings.lastCompanionService as string) !== 'youtube') {
       rawSettings.lastCompanionService = 'ytmusic'
     }
-    const validStyles = new Set(['word-flow', 'pulse', 'dreamscape', 'kinetic', 'neon', 'scroll', 'minimal'])
+    const validStyles = new Set(['word-flow', 'pulse', 'dreamscape', 'drift', 'halo', 'kinetic', 'neon', 'scroll', 'minimal'])
     if (!validStyles.has(rawSettings.lyricStyle as string)) {
       const legacy = rawSettings.lyricStyle as string
       if (legacy === 'floating') rawSettings.lyricStyle = 'dreamscape'
@@ -49,7 +50,7 @@ export async function loadPersistedData(): Promise<PersistedData> {
         trackIds: Array.isArray(p.trackIds) ? p.trackIds.filter((id) => !id.startsWith('demo-')) : []
       }))
     const cleanedRecent = Array.isArray(parsed.recent)
-      ? parsed.recent.filter((r) => r && !isDemoTrack(r.track))
+      ? dedupeRecentItems(parsed.recent.filter((r) => r && !isDemoTrack(r.track)), 60)
       : []
     const cleanedLast =
       parsed.lastPlayback &&
@@ -105,7 +106,7 @@ export async function savePlaylists(playlists: Playlist[]): Promise<void> {
 
 export async function saveRecent(recent: RecentItem[]): Promise<void> {
   const data = await loadPersistedData()
-  data.recent = recent.slice(0, 60)
+  data.recent = dedupeRecentItems(recent, 60)
   await persist()
 }
 

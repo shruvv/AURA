@@ -77,11 +77,7 @@ export class CompanionMusicWindow extends EventEmitter {
         : SERVICE_URLS[safeService]
 
     if (this.win && !this.win.isDestroyed()) {
-      this.win.webContents.on('did-finish-load', () => {
-      void this.setVolume(this.lastVolume)
-    })
-
-    this.win.loadURL(targetUrl).catch((err) => {
+      this.win.loadURL(targetUrl).catch((err) => {
         console.error('[AURA] Companion loadURL failed:', err)
       })
       this.win.show()
@@ -255,6 +251,7 @@ export class CompanionMusicWindow extends EventEmitter {
   }
 
   public handlePreloadUpdate(raw: {
+    videoId?: string
     title?: string
     artist?: string
     album?: string
@@ -269,12 +266,17 @@ export class CompanionMusicWindow extends EventEmitter {
     if (!title) return
     const artist = (raw.artist ?? '').trim()
     const album = (raw.album ?? '').trim()
+    const videoId = (raw.videoId ?? '').trim()
     let service: CompanionService = this.currentService
     if (raw.url?.includes('music.youtube.com')) service = 'ytmusic'
     else if (raw.url?.includes('youtube.com')) service = 'youtube'
 
+    const trackKey = videoId
+      ? `${service}|${videoId}|${title}`
+      : `${service}|${title}|${artist}`
+
     const track: Track = {
-      id: `companion:${service}|${title}|${artist}|${album}`,
+      id: `companion:${trackKey}`,
       title,
       artist: artist || (service === 'ytmusic' ? 'YouTube Music' : 'YouTube'),
       album,

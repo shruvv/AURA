@@ -113,6 +113,8 @@ const STYLE_LABELS: Record<LyricStyle, string> = {
   'word-flow': 'Word Flow',
   pulse: 'Pulse',
   dreamscape: 'Dreamscape',
+  drift: 'Drift',
+  halo: 'Halo',
   kinetic: 'Kinetic',
   neon: 'Neon',
   scroll: 'Scroll',
@@ -358,6 +360,8 @@ export function SettingsView() {
               <option value="word-flow">Word Flow</option>
               <option value="pulse">Pulse</option>
               <option value="dreamscape">Dreamscape</option>
+              <option value="drift">Drift</option>
+              <option value="halo">Halo</option>
               <option value="kinetic">Kinetic</option>
               <option value="neon">Neon</option>
               <option value="scroll">Scroll</option>

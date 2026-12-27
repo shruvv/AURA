@@ -11,6 +11,8 @@ const STYLES: Array<{ id: LyricStyle; label: string }> = [
   { id: 'word-flow', label: 'Word Flow' },
   { id: 'pulse', label: 'Pulse' },
   { id: 'dreamscape', label: 'Dreamscape' },
+  { id: 'drift', label: 'Drift' },
+  { id: 'halo', label: 'Halo' },
   { id: 'kinetic', label: 'Kinetic' },
   { id: 'neon', label: 'Neon' },
   { id: 'scroll', label: 'Scroll' },

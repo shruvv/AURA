@@ -35,16 +35,19 @@ AURA turns whatever you are listening to into a calm, album-driven ambient stage
 - **In-window screen-edge lighting** — Soft backlit border glow derived from the active track's artwork palette with adjustable intensity, thickness, and pulse. *(Operates strictly inside the AURA window; no physical LED hardware sync.)*
 - **Optional music-reactive glow** — Real Web Audio FFT for local audio files, plus optional Windows loopback system-audio capture (toggled manually in Settings) for live bass/mid/treble response.
 - **Synchronised lyrics via LRCLIB** — Automatic title cleaning, artist & duration matching, word-level `lyricsfile` YAML and enhanced LRC support, standard line LRC, plain fallback, local JSON caching, manual search/override, and per-track `±100ms` sync nudge.
-- **7 lyric presentation styles**
+- **9 lyric presentation styles**
   1. **Word Flow** — Progressive word-by-word fade and glide with subtle active glow.
   2. **Pulse** — Large luminous hero typography with soft blur transitions and musical intensity pulse.
   3. **Dreamscape** — Atmospheric drifting glow with ambient colour blending and smooth cross-dissolves.
-  4. **Kinetic** — Controlled sliding, scaling, index/time rule, and dynamic word emphasis.
-  5. **Neon** — Multi-layer album-tinted atmospheric glow.
-  6. **Scroll** — Responsive, balanced vertical stream with full clickable song context and long-line scaling.
-  7. **Minimal** — Quiet single-line listening canvas.
+  4. **Drift** — Weightless 5-line floating parallax horizon with alternating horizontal glide and depth blur.
+  5. **Halo** — Suspended floating centerpiece framed by a breathing ambient aura bloom and dual-tone shimmer.
+  6. **Kinetic** — Controlled sliding, scaling, index/time rule, and dynamic word emphasis.
+  7. **Neon** — Multi-layer album-tinted atmospheric glow.
+  8. **Scroll** — Responsive, balanced vertical stream with full clickable song context and long-line scaling.
+  9. **Minimal** — Quiet single-line listening canvas.
 - **Floating lyrics overlay** — Independent translucent window with always-on-top, opacity slider, click-through mode, and playback controls.
-- **Fullscreen cinema mode** — Designed to adapt cleanly across 1080p, 1440p, 4K, and 3440×1440 ultrawide displays with auto-hiding controls and `Esc` exit.
+- **Fullscreen cinema mode** — Designed to adapt cleanly across 1080p, 1440p, 4K, and 3440×1440 ultrawide displays with auto-hiding controls, a persistent Hide/Show Artwork toggle (centering and enlarging lyrics when hidden), and `Esc` exit.
+- **Volume control** — Compact bottom-right volume slider (`0–100%`) with mute/unmute toggle in the player bar (supports local audio, YouTube Music/YouTube companion, and Spotify Connect Premium; gracefully disabled when external Windows apps manage their own volume).
 - **Decluttered settings** — Keeps **Application Mode** (`Standard` / `Minimal`) and **Appearance** presets on top, with typography, ambient fine-tuning, FX, fullscreen/floating, integrations, and shortcuts neatly grouped inside collapsible panels.
 - **Responsive & DPI-aware** — Fluid CSS sizing, `ResizeObserver`-backed lyric centering, and automatic window bounds clamping when display resolution or Windows scaling changes.
 

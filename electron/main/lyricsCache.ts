@@ -4,7 +4,7 @@ import { readFile, writeFile, mkdir } from 'fs/promises'
 import type { LyricsDocument, LyricsSearchResult } from '../../src/types/aura'
 
 const LRCLIB_BASE = 'https://lrclib.net/api'
-const USER_AGENT = 'AURA-Desktop/1.0.0 (Windows Ambient Music & Lyrics)'
+const USER_AGENT = 'AURA-Desktop/1.1.0 (Windows Ambient Music & Lyrics)'
 const CACHE_FILE = () => join(app.getPath('userData'), 'lyrics-cache.json')
 const MAX_CACHE_ENTRIES = 250
 
